@@ -1,6 +1,7 @@
 > [!NOTE]
-n> Mirrored fork of [ggml-org/ci](https://github.com/ggml-org/ci) for vectolith-labs. History retained; self-references point at this repository.
 > Replaced with Github self-hosted runners
+
+> Mirrored fork of [ggml-org/ci](https://github.com/ggml-org/ci) for vectolith-labs. History retained; self-references point at this repository.
 
 # ci
 
