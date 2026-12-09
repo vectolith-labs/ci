@@ -13,7 +13,7 @@ CI for ggml and related projects
 - For each commit, checkout and run the corrsponding `ci/run.sh` script of the target repo
 - The script should execute all necessary tests and generate a `README.md` with summary of the results
 - The script can decide what tests to execute based on the environment
-- The CI will then push the `README.md` and the generated logs to the [results](https://github.com/ggml-org/ci/tree/results) branch of this repo
+- The CI will then push the `README.md` and the generated logs to the [results](https://github.com/vectolith-labs/ci/tree/results) branch of this repo
 - Commit statuses are updated through the Github API
 
 ## Add a new CI node
@@ -25,7 +25,7 @@ WARNING: run only inside fresh VMs! Do not run on your own workstation as it can
 - Run the following:
 
 ```bash
-git clone https://github.com/ggml-org/ci
+git clone https://github.com/vectolith-labs/ci
 ./ci/setup.sh
 ./ci/start.sh id-node
 ```

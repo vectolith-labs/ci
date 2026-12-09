@@ -72,7 +72,7 @@ function gg_set_commit_status {
         -H "Authorization: Bearer ${GG_SECRET_TOKEN_GH_API}"\
         -H "X-GitHub-Api-Version: 2022-11-28" \
         https://api.github.com/repos/${owner}/${repo}/statuses/${commit} \
-        -d '{"state":"'"${status}"'","target_url":"'${GG_RESULTS_REPO}'/tree/'${GG_RESULTS_BRANCH}'/'${repo}'/'${commit_path}'/'${GG_NODE}'","description":"'"${desc}"'","context":"ggml-org / '"${GG_NODE}"'"}'
+        -d '{"state":"'"${status}"'","target_url":"'${GG_RESULTS_REPO}'/tree/'${GG_RESULTS_BRANCH}'/'${repo}'/'${commit_path}'/'${GG_NODE}'","description":"'"${desc}"'","context":"vectolith-labs / '"${GG_NODE}"'"}'
 }
 
 ## general env
@@ -92,8 +92,8 @@ gg_export GG_CI_KEYWORD "ggml-ci"
 
 # here we will store all results
 gg_export GG_RESULTS_PATH     $(realpath ~)/results
-gg_export GG_RESULTS_REPO     "https://github.com/ggml-org/ci"
-gg_export GG_RESULTS_REPO_SSH "git@github.com:ggml-org/ci.git"
+gg_export GG_RESULTS_REPO     "https://github.com/vectolith-labs/ci"
+gg_export GG_RESULTS_REPO_SSH "git@github.com:vectolith-labs/ci.git"
 gg_export GG_RESULTS_BRANCH   "results"
 
 gg_export GG_GGML_DIR  "ggml"
