@@ -1,9 +1,7 @@
 ci
 ==
 
-Mirrored fork of ggml-org/ci (https://github.com/ggml-org/ci),
-maintained for vectolith-labs. Upstream authors and history retained.
-Local changes: repository self-references point at vectolith-labs/ci.
+Maintained by [Vectolith Labs](https://github.com/vectolith-labs).
 
-Upstream project is distributed under the terms of its original LICENSE,
-which is kept verbatim in this repository.
+This private repository contains Vectolith Labs CI runner management scripts.
+The repository license file remains authoritative for redistributed components.
