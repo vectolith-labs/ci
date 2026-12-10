@@ -1,30 +1,17 @@
-> [!NOTE]
-> Replaced with Github self-hosted runners
+# Vectolith Labs CI
 
-> Mirrored fork of [ggml-org/ci](https://github.com/ggml-org/ci) for vectolith-labs. History retained; self-references point at this repository.
-
-# ci
-
-CI for ggml and related projects
+Private CI runner management for Vectolith Labs repositories. The service monitors configured branches, runs each repository's local test entrypoint, and publishes logs and result summaries to the Vectolith Labs CI results branch.
 
 ## How it works
 
-- Monitor the repositories for new commits
-- By default, the `master` branch is monitored, but optional branches can be configured per node
-- Additionally, all commits with a keyword in the commit message are also processed
-- For each commit, checkout and run the corrsponding `ci/run.sh` script of the target repo
-- The script should execute all necessary tests and generate a `README.md` with summary of the results
-- The script can decide what tests to execute based on the environment
-- The CI will then push the `README.md` and the generated logs to the [results](https://github.com/vectolith-labs/ci/tree/results) branch of this repo
-- Commit statuses are updated through the Github API
+- Monitor Vectolith Labs repositories for new commits.
+- Check out the requested commit on a self-hosted runner.
+- Run the target repository's local CI script and collect logs.
+- Publish result summaries and statuses through the GitHub API.
 
-## Add a new CI node
+## Add a CI node
 
-WARNING: run only inside fresh VMs! Do not run on your own workstation as it can mess up your data structure
-
-- Create a fresh VM
-- [Setup env](https://github.com/ggml-org/secrets/blob/master/ggml-ci.txt)
-- Run the following:
+Run only inside a fresh VM. Do not run this setup on a personal workstation.
 
 ```bash
 git clone https://github.com/vectolith-labs/ci
