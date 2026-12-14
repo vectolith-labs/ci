@@ -1,62 +1,29 @@
-FROM ubuntu:latest
+FROM ubuntu:26.04
 
-
-# system update
-RUN set -eux ; \
-    apt update ; \
-    apt -y upgrade ; \
-    apt -y install \
-            libicu-dev \
-            curl \
-            wget \
-            build-essential \
-            cmake \
-            git \
-            python3-pip \
-            python3-venv \
-            language-pack-en \
-            libcurl4-openssl-dev \
-            netcat \
-            strace ;
-
-# cuda install
-# https://docs.nvidia.com/cuda/cuda-installation-guide-linux/index.html
+ARG TARGETARCH
 ENV DEBIAN_FRONTEND=noninteractive
-RUN set -eux ; \
-    wget https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2004/x86_64/cuda-keyring_1.1-1_all.deb ; \
-    dpkg -i cuda-keyring_1.1-1_all.deb ; \
-    apt-get update ; \
-    apt-get -y install  \
-      cuda-nvcc-12-2 \
-      libcublas-dev-12-2;
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends ca-certificates curl jq libicu-dev libcurl4t64 git python3 python3-venv build-essential cmake; \
+    rm -rf /var/lib/apt/lists/*
 
-# https://docs.github.com/en/actions/hosting-your-own-runners/managing-self-hosted-runners/adding-self-hosted-runners
-# https://github.com/actions/runner/releases
-ARG RUNNER_VERSION=2.316.0
-ARG RUNNER_VERSION_HASH=64a47e18119f0c5d70e21b6050472c2af3f582633c9678d40cb5bcb852bcc18f
+RUN set -eux; \
+    case "${TARGETARCH:-$(dpkg --print-architecture)}" in amd64) RUNNER_ARCH=x64 ;; arm64) RUNNER_ARCH=arm64 ;; *) echo "Unsupported runner architecture: ${TARGETARCH:-$(dpkg --print-architecture)}" >&2; exit 1 ;; esac; \
+    release_json="$(curl --fail --silent --show-error https://api.github.com/repos/actions/runner/releases/latest)"; \
+    version="$(printf '%s' "$release_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"].removeprefix("v"))')"; \
+    asset="actions-runner-linux-${RUNNER_ARCH}-${version}.tar.gz"; \
+    asset_json="$(printf '%s' "$release_json" | python3 -c 'import json,sys,os; d=json.load(sys.stdin); a=[x for x in d["assets"] if x["name"]==os.environ["ASSET"]]; assert len(a)==1, "runner release asset missing or ambiguous"; print(json.dumps(a[0]))' ASSET="$asset")"; \
+    url="$(printf '%s' "$asset_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["browser_download_url"])')"; \
+    digest="$(printf '%s' "$asset_json" | python3 -c 'import json,sys; d=json.load(sys.stdin).get("digest") or ""; assert d.startswith("sha256:"), "release asset has no SHA-256 digest"; print(d.split(":",1)[1])')"; \
+    curl --fail --location --silent --show-error "$url" -o /tmp/runner.tar.gz; \
+    echo "$digest  /tmp/runner.tar.gz" | sha256sum --check --strict; \
+    useradd --create-home --uid 1000 runner; \
+    install -d -o runner -g runner /opt/vectolith-runner; \
+    tar -xzf /tmp/runner.tar.gz -C /opt/vectolith-runner; \
+    chown -R runner:runner /opt/vectolith-runner; \
+    rm -f /tmp/runner.tar.gz
 
-RUN set -eux ; \
-    mkdir /ggml-ci /tmp/github-runner ; \
-    chown 1000:1000 /ggml-ci /tmp/github-runner ;
-
-WORKDIR /ggml-ci
-
-# User creation
-RUN set -eux ; \
-    groupadd --gid 1000 ggml ; \
-    useradd --uid 1000 --gid ggml --shell /bin/bash --create-home ggml ;
-
-USER 1000:1000
-
-# Github runner installation
-RUN set -eux ; \
-    curl -o actions-runner-linux-x64.tar.gz -L https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/actions-runner-linux-x64-${RUNNER_VERSION}.tar.gz ;  \
-    echo "${RUNNER_VERSION_HASH}  actions-runner-linux-x64.tar.gz" | sha256sum -c ;  \
-    tar xzf actions-runner-linux-x64.tar.gz ; \
-    rm actions-runner-linux-x64.tar.gz ;
-
-ADD entrypoint.sh /entrypoint.sh
-ENTRYPOINT /entrypoint.sh
-
-WORKDIR /github-runner
-ENV LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:/ggml-ci/bin
+WORKDIR /opt/vectolith-runner
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod 0755 /entrypoint.sh
+ENTRYPOINT ["/entrypoint.sh"]
