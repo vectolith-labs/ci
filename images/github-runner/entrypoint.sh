@@ -1,29 +1,19 @@
-#!/bin/bash
-set +eux
+#!/usr/bin/env bash
+set -Eeuo pipefail
 
-if [ $# -lt 1 ]
-then
-  # shellcheck disable=SC2145
-  echo "invalid command: $@"
-  echo "usage: $0 JITCONFIG"
-  exit 1
+if [[ $# -lt 1 || -z "$1" ]]; then
+  echo "usage: $0 ENCODED_JIT_CONFIG" >&2
+  exit 2
 fi
 
-
-echo "RUNNER user: $(id)"
-
-(
-  # Need to move to installation folder because of the weird:
-  # ldd: ./bin/libSystem.Security.Cryptography.Native.OpenSsl.so: No such file or director
-  cd /ggml-ci || exit 1
-  echo "RUNNER version: $(./config.sh --commit)"
-) || exit 1
-
-echo "RUNNER workdir: $(pwd)"
-
-echo "RUNNER GPU:"
-nvidia-smi \
-  --query-gpu=timestamp,name,pci.bus_id,driver_version,pstate,pcie.link.gen.max,pcie.link.gen.current,temperature.gpu,utilization.gpu,utilization.memory,memory.total,memory.free,memory.used \
-   --format=csv || exit 1
-
-/ggml-ci/run.sh --jitconfig "$1"
+printf 'RUNNER user: '; id
+printf 'RUNNER version: '
+/opt/vectolith-runner/config.sh --version
+printf 'RUNNER workdir: %s\n' "$PWD"
+if command -v nvidia-smi >/dev/null 2>&1; then
+  echo "RUNNER GPU:"
+  nvidia-smi --query-gpu=timestamp,name,driver_version,memory.total,memory.free --format=csv || echo "GPU probe failed; continuing CPU-only"
+else
+  echo "GPU: none"
+fi
+exec /opt/vectolith-runner/run.sh --jitconfig "$1"
