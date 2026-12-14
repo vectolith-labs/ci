@@ -36,6 +36,7 @@ jobs:
         with:
           repository: vectolith-labs/ci
           ref: master
+          token: ${{ secrets.VECTOLITH_RUNNER_TOKEN }}
           path: vectolith-ci
       - name: Configure SSH
         env:
