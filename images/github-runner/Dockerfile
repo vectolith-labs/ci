@@ -13,11 +13,12 @@ RUN set -eux; \
     if [ "$ENABLE_CUDA" = "1" ] && [ "${TARGETARCH:-$(dpkg --print-architecture)}" = "amd64" ]; then \
       . /etc/os-release; \
       case "$ID:$VERSION_ID:$(dpkg --print-architecture)" in ubuntu:26.04:amd64) \
-        keyring="cuda-keyring_${VERSION_ID//./}_1.1-1_all.deb"; \
-        curl --fail --location --silent --show-error "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu${VERSION_ID//./}/x86_64/$keyring" -o "/tmp/$keyring"; \
-        dpkg -i "/tmp/$keyring"; apt-get update; \
-        apt-get install -y --no-install-recommends cuda-nvcc libcublas-dev; \
-        rm -f "/tmp/$keyring"; rm -rf /var/lib/apt/lists/* ;; \
+        keyring="cuda-keyring_1.1-1_all.deb"; \
+        if curl --fail --location --silent --show-error "https://developer.download.nvidia.com/compute/cuda/repos/ubuntu${VERSION_ID//./}/x86_64/$keyring" -o "/tmp/$keyring"; then \
+          dpkg -i "/tmp/$keyring"; apt-get update; \
+          apt-get install -y --no-install-recommends cuda-nvcc libcublas-dev; \
+          rm -f "/tmp/$keyring"; rm -rf /var/lib/apt/lists/*; \
+        else echo "NVIDIA CUDA repository unavailable for $ID $VERSION_ID; skipping optional CUDA layer."; fi ;; \
         *) echo "CUDA repository unsupported for $ID $VERSION_ID; skipping optional CUDA layer." ;; \
       esac; \
     else echo "CUDA disabled or non-x86_64 target; building CPU-only runner."; fi
