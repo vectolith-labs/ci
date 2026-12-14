@@ -1,0 +1,18 @@
+[Unit]
+Description=Vectolith Labs GitHub Actions runner manager
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/vectolith-ci
+EnvironmentFile=/etc/vectolith-ci.env
+ExecStart=/opt/vectolith-ci/start-github-runner-manager.sh
+Restart=always
+RestartSec=10
+TimeoutStartSec=0
+KillMode=mixed
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
