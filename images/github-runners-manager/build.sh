@@ -1,4 +1,4 @@
-#!/bin/bash
-set +eux
-
-docker build -t ggml-github-runners-manager .
+#!/usr/bin/env bash
+set -Eeuo pipefail
+cd "$(dirname "$0")"
+docker build --pull --tag vectolith-runner-manager .
