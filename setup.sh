@@ -9,7 +9,7 @@ apt-get update
 apt-get install -y ca-certificates curl git docker.io python3 python3-venv
 systemctl enable --now docker
 install -d -m 0755 /opt/vectolith-ci /var/lib/vectolith-runners/work
-cp -a "$sd/." /opt/vectolith-ci/
+if [[ "$sd" != /opt/vectolith-ci ]]; then cp -a "$sd/." /opt/vectolith-ci/; fi
 chmod 0755 /opt/vectolith-ci/*.sh /opt/vectolith-ci/images/github-runner/*.sh /opt/vectolith-ci/images/github-runners-manager/*.sh
 if [[ ! -f /etc/vectolith-ci.env ]]; then
   install -m 0600 /dev/null /etc/vectolith-ci.env
