@@ -1,10 +1,7 @@
 # GitHub Runner Manager
 
-Within a docker container, it monitors workflow job labels
-and trigger a self-hosted JIT runner in docker if a job required this host compute label.
+Polls a configured GitHub repository for queued jobs requesting the configured labels, generates one-use JIT configurations, and launches CPU-only runner containers. No GPU or KVM is required.
 
-### Build
-
-```shell
+```bash
 ./build.sh
 ```
