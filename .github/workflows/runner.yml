@@ -2,36 +2,62 @@ name: Vectolith CPU runner
 on:
   workflow_call:
     inputs:
+      host:
+        description: SSH destination for the CPU-only Ubuntu 26.04 runner host
+        required: true
+        type: string
+      user:
+        description: SSH user on the runner host
+        required: true
+        type: string
       runner-label:
-        description: Additional self-hosted runner label
+        description: Additional runner label
         required: false
         type: string
         default: gha
+      repository:
+        description: Repository monitored by the runner manager (owner/name)
+        required: false
+        type: string
+        default: ${{ github.repository }}
     secrets:
+      SSH_PRIVATE_KEY:
+        required: true
       VECTOLITH_RUNNER_TOKEN:
         required: true
 
 jobs:
-  runner-image:
+  install-register:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      actions: write
     steps:
       - uses: actions/checkout@v4
-      - name: Build multi-architecture CPU runner image
-        uses: docker/setup-buildx-action@v3
-      - name: Build runner image
-        uses: docker/build-push-action@v6
         with:
-          context: ./images/github-runner
-          platforms: linux/amd64,linux/arm64
-          push: false
-      - name: Validate registration inputs
+          repository: vectolith-labs/ci
+          ref: master
+          path: vectolith-ci
+      - name: Configure SSH
         env:
-          RUNNER_TOKEN: ${{ secrets.VECTOLITH_RUNNER_TOKEN }}
-          RUNNER_LABEL: ${{ inputs.runner-label }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ inputs.host }}
         run: |
-          test -n "$RUNNER_TOKEN"
-          printf 'Requested runner labels: gha,ubuntu-26.04,%s\n' "$RUNNER_LABEL"
-          echo "Image build validated. Register the persistent runner manager on the CPU-only Ubuntu 26.04 host using /etc/vectolith-ci.env and systemctl."
+          install -m 0700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 0600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+      - name: Transfer and install runner manager
+        env:
+          SSH_HOST: ${{ inputs.host }}
+          SSH_USER: ${{ inputs.user }}
+          REPOSITORY: ${{ inputs.repository }}
+          RUNNER_LABEL: ${{ inputs.runner-label }}
+          RUNNER_TOKEN: ${{ secrets.VECTOLITH_RUNNER_TOKEN }}
+        run: |
+          set -euo pipefail
+          tar -C vectolith-ci -czf /tmp/vectolith-ci.tar.gz .
+          ssh "$SSH_USER@$SSH_HOST" 'sudo install -d -m 0755 /opt/vectolith-ci && sudo tar -xzf - -C /opt/vectolith-ci'
+          cat /tmp/vectolith-ci.tar.gz | ssh "$SSH_USER@$SSH_HOST" 'sudo tar -xzf - -C /opt/vectolith-ci'
+          printf 'REPO=%s\nTOKEN=%s\nRUNNER_LABEL=%s,ubuntu-26.04\n' "$REPOSITORY" "$RUNNER_TOKEN" "$RUNNER_LABEL" |
+            ssh "$SSH_USER@$SSH_HOST" 'sudo install -m 0600 /dev/stdin /etc/vectolith-ci.env'
+          ssh "$SSH_USER@$SSH_HOST" 'sudo bash /opt/vectolith-ci/setup.sh && sudo systemctl enable --now vectolith-ci.service'
