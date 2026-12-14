@@ -16,7 +16,7 @@ on:
         type: string
         default: gha
       repository:
-        description: Repository monitored by the runner manager (owner/name)
+        description: Repository monitored by the runner manager
         required: false
         type: string
         default: ${{ github.repository }}
@@ -42,11 +42,12 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_HOST: ${{ inputs.host }}
         run: |
+          set -euo pipefail
           install -m 0700 -d ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 0600 ~/.ssh/id_ed25519
           ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
-      - name: Transfer and install runner manager
+      - name: Deploy, build and register runner manager
         env:
           SSH_HOST: ${{ inputs.host }}
           SSH_USER: ${{ inputs.user }}
@@ -56,8 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           tar -C vectolith-ci -czf /tmp/vectolith-ci.tar.gz .
-          ssh "$SSH_USER@$SSH_HOST" 'sudo install -d -m 0755 /opt/vectolith-ci && sudo tar -xzf - -C /opt/vectolith-ci'
-          cat /tmp/vectolith-ci.tar.gz | ssh "$SSH_USER@$SSH_HOST" 'sudo tar -xzf - -C /opt/vectolith-ci'
+          cat /tmp/vectolith-ci.tar.gz | ssh "$SSH_USER@$SSH_HOST" 'sudo install -d -m 0755 /opt/vectolith-ci && sudo tar -xzf - -C /opt/vectolith-ci'
           printf 'REPO=%s\nTOKEN=%s\nRUNNER_LABEL=%s,ubuntu-26.04\n' "$REPOSITORY" "$RUNNER_TOKEN" "$RUNNER_LABEL" |
             ssh "$SSH_USER@$SSH_HOST" 'sudo install -m 0600 /dev/stdin /etc/vectolith-ci.env'
           ssh "$SSH_USER@$SSH_HOST" 'sudo bash /opt/vectolith-ci/setup.sh && sudo systemctl enable --now vectolith-ci.service'
