@@ -20,7 +20,7 @@ sudo systemctl status vectolith-ci.service
 sudo journalctl -u vectolith-ci.service -f
 ```
 
-The systemd service is the default and starts at boot. It polls queued jobs and creates one-use JIT runner containers. Set `RUNNER_MODE=container` to use the manager's container path directly instead of the systemd-managed host service.
+The systemd service is the default and starts at boot. It polls queued jobs and creates one-use JIT runner containers. The manager and job runners use Docker; the persistent manager lifecycle is controlled by `systemctl`.
 
 ## Manage
 
