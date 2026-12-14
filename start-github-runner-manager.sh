@@ -8,7 +8,7 @@ sd="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$RUNNER_WORK_VOLUME"
 docker build --pull -t vectolith-runner "$sd/images/github-runner"
 docker build --pull -t vectolith-runner-manager "$sd/images/github-runners-manager"
-docker run --rm --init --name vectolith-runner-manager \
+exec docker run --rm --init --name vectolith-runner-manager \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -v "$RUNNER_WORK_VOLUME:/var/lib/vectolith-runners/work" \
   -e REPO -e TOKEN -e RUNNER_LABEL -e RUNNER_GROUP_ID -e RUNNER_WORK_VOLUME \
