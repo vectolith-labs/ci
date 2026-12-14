@@ -1,0 +1,37 @@
+name: Vectolith CPU runner
+on:
+  workflow_call:
+    inputs:
+      runner-label:
+        description: Additional self-hosted runner label
+        required: false
+        type: string
+        default: gha
+    secrets:
+      VECTOLITH_RUNNER_TOKEN:
+        required: true
+
+jobs:
+  runner-image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build multi-architecture CPU runner image
+        uses: docker/setup-buildx-action@v3
+      - name: Build runner image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./images/github-runner
+          platforms: linux/amd64,linux/arm64
+          push: false
+      - name: Validate registration inputs
+        env:
+          RUNNER_TOKEN: ${{ secrets.VECTOLITH_RUNNER_TOKEN }}
+          RUNNER_LABEL: ${{ inputs.runner-label }}
+        run: |
+          test -n "$RUNNER_TOKEN"
+          printf 'Requested runner labels: gha,ubuntu-26.04,%s\n' "$RUNNER_LABEL"
+          echo "Image build validated. Register the persistent runner manager on the CPU-only Ubuntu 26.04 host using /etc/vectolith-ci.env and systemctl."
