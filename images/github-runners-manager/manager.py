@@ -14,7 +14,6 @@ def start_mainloop(args):
     client = docker.from_env()
     repository = Github(auth=Auth.Token(args.token)).get_repo(args.repo)
     arch = "ARM64" if platform.machine().lower() in ("aarch64", "arm64") else "X64"
-    runner_labels = ["self-hosted", "linux", arch, *args.runner_label]
     while True:
         try:
             for workflow in repository.get_workflows():
@@ -28,7 +27,7 @@ def start_mainloop(args):
                             headers={"Authorization": f"Bearer {args.token}", "Accept": "application/vnd.github+json",
                                      "X-GitHub-Api-Version": "2022-11-28"},
                             json={"name": runner_name, "runner_group_id": args.runner_group_id,
-                                  "labels": runner_labels, "work_folder": "/work"}, timeout=30)
+                                  "labels": args.runner_label, "work_folder": "/work"}, timeout=30)
                         response.raise_for_status()
                         jit = response.json()["encoded_jit_config"]
                         print(f"Launching {runner_name} on {arch} CPU runner", flush=True)
